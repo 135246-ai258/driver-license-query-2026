@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>驾驶证有效期查询</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: #f5f6fa;
+  color: #333;
+  min-height: 100vh;
+  transition: background 0.5s ease;
+}
+body.warning {
+  background: #ffe0e0;
+}
+.container {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+.header {
+  text-align: center;
+  padding: 30px 0 24px;
+}
+.header h1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 6px;
+}
+.header p {
+  font-size: 13px;
+  color: #888;
+}
+
+/* 搜索区域 */
+.search-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  margin-bottom: 16px;
+}
+.search-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.search-row:last-child { margin-bottom: 0; }
+.search-row input {
+  flex: 1;
+  height: 42px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 0 14px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-row input:focus {
+  border-color: #4a6cf7;
+}
+.btn {
+  height: 42px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: #4a6cf7;
+  color: #fff;
+}
+.btn-primary:active { background: #3a5ce5; }
+.btn-wechat {
+  background: #07c160;
+  color: #fff;
+  width: 100%;
+}
+.btn-wechat:active { background: #06ad56; }
+.btn-hint {
+  font-size: 12px;
+  color: #aaa;
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* 结果区域 */
+.result-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  overflow: hidden;
+  display: none;
+}
+.result-card.show { display: block; }
+.result-header {
+  background: #4a6cf7;
+  color: #fff;
+  padding: 16px 20px;
+}
+.result-header h2 {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+.result-header .sub {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.result-body {
+  padding: 16px 20px;
+}
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 14px;
+}
+.info-row:last-child { border-bottom: none; }
+.info-row .label { color: #888; }
+.info-row .value { font-weight: 500; }
+.info-row .value.danger { color: #e74c3c; font-weight: 700; }
+.info-row .value.normal { color: #27ae60; }
+
+/* 警告横幅 */
+.warning-banner {
+  display: none;
+  background: #e74c3c;
+  color: #fff;
+  padding: 14px 20px;
+  margin-top: 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(231,76,60,0.3);
+  animation: pulse 1.5s infinite;
+}
+.warning-banner.show { display: block; }
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+/* 无结果 */
+.no-result {
+  text-align: center;
+  padding: 40px 20px;
+  color: #aaa;
+  font-size: 15px;
+  display: none;
+}
+.no-result.show { display: block; }
+
+/* 底部 */
+.footer {
+  text-align: center;
+  padding: 24px 0;
+  font-size: 12px;
+  color: #bbb;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>驾驶证有效期查询</h1>
+    <p>输入姓名或手机号，快速查询驾驶证审验及有效期</p>
+  </div>
+
+  <div class="search-box">
+    <div class="search-row">
+      <input type="text" id="nameInput" placeholder="请输入司机姓名" autocomplete="off">
+      <button class="btn btn-primary" onclick="searchByName()">查询</button>
+    </div>
+    <div class="search-row">
+      <input type="tel" id="phoneInput" placeholder="或输入手机号查询" autocomplete="off">
+      <button class="btn btn-primary" onclick="searchByPhone()">查询</button>
+    </div>
+    <div class="search-row">
+      <button class="btn btn-wechat" onclick="searchByWechat()">📱 微信一键查询</button>
+    </div>
+    <div class="btn-hint">支持模糊搜索姓名，或输入完整手机号</div>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <h2 id="resName"></h2>
+      <div class="sub" id="resSub"></div>
+    </div>
+    <div class="result-body">
+      <div class="info-row"><span class="label">工号</span><span class="value" id="resId"></span></div>
+      <div class="info-row"><span class="label">联系电话</span><span class="value" id="resPhone"></span></div>
+      <div class="info-row"><span class="label">准驾车型</span><span class="value" id="resLicense"></span></div>
+      <div class="info-row"><span class="label">审验有效期止</span><span class="value" id="resReviewEnd"></span></div>
+      <div class="info-row"><span class="label">审验剩余天数</span><span class="value" id="resReviewLeft"></span></div>
+      <div class="info-row"><span class="label">驾驶证有效期止</span><span class="value" id="resValidEnd"></span></div>
+      <div class="info-row"><span class="label">有效期剩余天数</span><span class="value" id="resValidLeft"></span></div>
+    </div>
+  </div>
+
+  <div class="warning-banner" id="warningBanner">
+    ⚠ 驾驶证即将到期！请尽快办理换证手续！
+  </div>
+
+  <div class="no-result" id="noResult">
+    未找到该司机信息，请检查输入后重试
+  </div>
+
+  <div class="footer">
+    数据更新日期：2026年8月28日
+  </div>
+</div>
+
+<script>
+// 司机数据
+const drivers = [{"name": "夏爱国", "id": 67341, "phone": "18001945215", "license_type": "A2", "review_end": "2026.11.09", "review_remaining": 73, "valid_end": "长期", "valid_remaining": null}, {"name": "许昌军", "id": 69934, "phone": "18001943791", "license_type": "A2E", "review_end": "2027.08.09", "review_remaining": 346, "valid_end": "长期", "valid_remaining": null}, {"name": "马德明", "id": 29101, "phone": "18001945179", "license_type": "A2", "review_end": "2027.07.02", "review_remaining": 308, "valid_end": "长期", "valid_remaining": null}, {"name": "杨召跃", "id": 74770, "phone": "13918901873", "license_type": "A2", "review_end": "2027.06.15", "review_remaining": 291, "valid_end": "2028.06.15", "valid_remaining": 657}, {"name": "陈慧麟", "id": 69191, "phone": "18016235310", "license_type": "A2F", "review_end": "2027.06.01", "review_remaining": 277, "valid_end": "长期", "valid_remaining": null}, {"name": "钱世平", "id": 72152, "phone": "18001945216", "license_type": "A2", "review_end": "2026.10.28", "review_remaining": 61, "valid_end": "长期", "valid_remaining": null}, {"name": "孙全山", "id": 37244, "phone": "18001945185", "license_type": "A2", "review_end": "2026.09.07", "review_remaining": 10, "valid_end": "长期", "valid_remaining": null}, {"name": "李增西", "id": 68616, "phone": "18001943757", "license_type": "A2", "review_end": "2027.06.03", "review_remaining": 279, "valid_end": "长期", "valid_remaining": null}, {"name": "戴纪斌", "id": 69280, "phone": "18001943760", "license_type": "A2", "review_end": "2027.06.27", "review_remaining": 303, "valid_end": "长期", "valid_remaining": null}, {"name": "何发兵", "id": 70361, "phone": "18001943769", "license_type": "A2", "review_end": "2027.03.01", "review_remaining": 185, "valid_end": "长期", "valid_remaining": null}, {"name": "甄茂明", "id": 66177, "phone": "18001942330", "license_type": "A2E", "review_end": "2027.01.15", "review_remaining": 140, "valid_end": "长期", "valid_remaining": null}, {"name": "薛云忠", "id": 29165, "phone": "18001942339", "license_type": "A2E", "review_end": "2027.03.21", "review_remaining": 205, "valid_end": "长期", "valid_remaining": null}, {"name": "王永胜", "id": 11054, "phone": "18001940579", "license_type": "A2", "review_end": "", "review_remaining": null, "valid_end": "", "valid_remaining": null}, {"name": "崔爱民", "id": 68662, "phone": "18001941553", "license_type": "B2", "review_end": "2027.03.27", "review_remaining": 211, "valid_end": "长期", "valid_remaining": null}, {"name": "秦国志", "id": 72404, "phone": "18001942160", "license_type": "A2", "review_end": "2027.07.13", "review_remaining": 319, "valid_end": "长期", "valid_remaining": null}, {"name": "施勇", "id": 70195, "phone": "18001941535", "license_type": "A2", "review_end": "", "review_remaining": null, "valid_end": "", "valid_remaining": null}, {"name": "惠大贞", "id": 73491, "phone": "18021082753", "license_type": "B2", "review_end": "2027.06.14", "review_remaining": 290, "valid_end": "长期", "valid_remaining": null}, {"name": "刘董礼", "id": 73494, "phone": "18021082953", "license_type": "B2", "review_end": "2027.04.30", "review_remaining": 245, "valid_end": "长期", "valid_remaining": null}, {"name": "张允羊", "id": 74771, "phone": "18019046140", "license_type": "A2D", "review_end": "2027.03.06", "review_remaining": 190, "valid_end": "长期", "valid_remaining": null}, {"name": "覃世局", "id": 74948, "phone": "18918710756", "license_type": "A2", "review_end": "2026.10.20", "review_remaining": 53, "valid_end": "长期", "valid_remaining": null}, {"name": "孙绪飞", "id": 71126, "phone": "18116389173", "license_type": "A2", "review_end": "2027.07.12", "review_remaining": 318, "valid_end": "长期", "valid_remaining": null}, {"name": "徐 平", "id": 69448, "phone": "18001941302", "license_type": "A2", "review_end": "2027.01.27", "review_remaining": 152, "valid_end": "长期", "valid_remaining": null}, {"name": "刘庆伟", "id": 75442, "phone": "18638091886", "license_type": "A2", "review_end": "", "review_remaining": null, "valid_end": "", "valid_remaining": null}, {"name": "张帝", "id": 76972, "phone": "15172636911", "license_type": "B2", "review_end": "2027.06.05", "review_remaining": 281, "valid_end": "2030.06.05", "valid_remaining": 1377}, {"name": "乔云鹤", "id": 76733, "phone": "17278236982", "license_type": "A2", "review_end": "2027.06.27", "review_remaining": 303, "valid_end": "", "valid_remaining": null}, {"name": "张威风", "id": 77302, "phone": "15190794178", "license_type": "A2", "review_end": "2027.05.11", "review_remaining": 256, "valid_end": "2031.05.11", "valid_remaining": 1717}, {"name": "姚小非", "id": 77309, "phone": "18917082051", "license_type": "A2", "review_end": "2027.02.06", "review_remaining": 162, "valid_end": "长期", "valid_remaining": null}, {"name": "李林", "id": 77873, "phone": "18121196961", "license_type": "A2", "review_end": "2027.08.23", "review_remaining": 360, "valid_end": "长期", "valid_remaining": null}, {"name": "马勇", "id": 77877, "phone": "18121197936", "license_type": "A2", "review_end": "2027.03.22", "review_remaining": 206, "valid_end": "2035.03.22", "valid_remaining": 3128}, {"name": "曾汉军", "id": 37363, "phone": "18001940295", "license_type": "A2", "review_end": "2027.08.13", "review_remaining": 350, "valid_end": "长期", "valid_remaining": null}, {"name": "杨爱华", "id": 67171, "phone": "18121196973", "license_type": "A2", "review_end": "", "review_remaining": null, "valid_end": "", "valid_remaining": null}, {"name": "徐剑荣", "id": 37352, "phone": "18001942025", "license_type": "A2", "review_end": "", "review_remaining": null, "valid_end": "", "valid_remaining": null}, {"name": "嵇文才", "id": 79429, "phone": "18112063346", "license_type": "A2", "review_end": "2027.07.29", "review_remaining": 335, "valid_end": "长期", "valid_remaining": null}, {"name": "李宪峰", "id": 509261, "phone": "18916933943", "license_type": "A2", "review_end": "2027.06.23", "review_remaining": 299, "valid_end": "长期", "valid_remaining": null}, {"name": "黄和锁", "id": 29174, "phone": "18001941091", "license_type": "A2", "review_end": "2027.06.26", "review_remaining": 302, "valid_end": "长期", "valid_remaining": null}, {"name": "钱俊杰", "id": 80557, "phone": "18951428988", "license_type": "A2E", "review_end": "2026.10.01", "review_remaining": 34, "valid_end": "长期", "valid_remaining": null}, {"name": "宗帅", "id": 70488, "phone": "18001942337", "license_type": "A2", "review_end": "2026.11.08", "review_remaining": 72, "valid_end": "长期", "valid_remaining": null}, {"name": "姚奇", "id": 69080, "phone": "18001945202", "license_type": "A2", "review_end": "2027.10.25", "review_remaining": 423, "valid_end": "长期", "valid_remaining": null}];
+
+// 按姓名搜索
+function searchByName() {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) { alert('请输入司机姓名'); return; }
+  const driver = drivers.find(d => d.name.includes(name));
+  if (driver) {
+    showResult(driver);
+  } else {
+    hideAll();
+    document.getElementById('noResult').classList.add('show');
+  }
+}
+
+// 按手机号搜索
+function searchByPhone() {
+  const phone = document.getElementById('phoneInput').value.trim();
+  if (!phone) { alert('请输入手机号'); return; }
+  const driver = drivers.find(d => d.phone.includes(phone));
+  if (driver) {
+    showResult(driver);
+  } else {
+    hideAll();
+    document.getElementById('noResult').classList.add('show');
+  }
+}
+
+// 微信一键查询（通过微信JS-SDK获取手机号）
+function searchByWechat() {
+  // 尝试使用微信JS-SDK获取用户信息
+  if (typeof wx !== 'undefined' && wx.getUserProfile) {
+    wx.getUserProfile({
+      desc: '用于查询驾驶证信息',
+      success: function(res) {
+        const nickName = res.userInfo.nickName;
+        // 微信昵称匹配姓名
+        const driver = drivers.find(d => d.name.includes(nickName) || nickName.includes(d.name));
+        if (driver) {
+          showResult(driver);
+        } else {
+          // 尝试用微信号匹配
+          alert('未通过微信信息匹配到司机，请手动输入姓名或手机号查询');
+        }
+      },
+      fail: function() {
+        alert('无法获取微信信息，请手动输入姓名或手机号查询');
+      }
+    });
+  } else {
+    // 微信JS-SDK不可用时，提示用户
+    const phone = prompt('当前环境未检测到微信JS-SDK，请手动输入手机号查询：');
+    if (phone) {
+      document.getElementById('phoneInput').value = phone;
+      searchByPhone();
+    }
+  }
+}
+
+// 回车键搜索
+document.getElementById('nameInput').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') searchByName();
+});
+document.getElementById('phoneInput').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') searchByPhone();
+});
+
+// 显示结果
+function showResult(driver) {
+  hideAll();
+  const card = document.getElementById('resultCard');
+  card.classList.add('show');
+
+  document.getElementById('resName').textContent = driver.name;
+  document.getElementById('resSub').textContent = '工号：' + driver.id + '  |  ' + driver.license_type;
+  document.getElementById('resId').textContent = driver.id;
+  document.getElementById('resPhone').textContent = driver.phone;
+  document.getElementById('resLicense').textContent = driver.license_type;
+
+  // 审验有效期
+  const reviewEnd = driver.review_end || '暂无';
+  document.getElementById('resReviewEnd').textContent = reviewEnd;
+
+  // 审验剩余天数
+  const reviewLeft = driver.review_remaining;
+  const reviewEl = document.getElementById('resReviewLeft');
+  if (reviewLeft !== null) {
+    if (reviewLeft < 30) {
+      reviewEl.textContent = reviewLeft + ' 天（即将到期）';
+      reviewEl.className = 'value danger';
+    } else {
+      reviewEl.textContent = reviewLeft + ' 天';
+      reviewEl.className = 'value normal';
+    }
+  } else {
+    reviewEl.textContent = '暂无';
+  }
+
+  // 有效期止
+  const validEnd = driver.valid_end || '暂无';
+  document.getElementById('resValidEnd').textContent = validEnd;
+
+  // 有效期剩余天数
+  const validLeft = driver.valid_remaining;
+  const validEl = document.getElementById('resValidLeft');
+  if (validLeft !== null) {
+    if (validLeft < 30) {
+      validEl.textContent = validLeft + ' 天（即将到期）';
+      validEl.className = 'value danger';
+    } else {
+      validEl.textContent = validLeft + ' 天';
+      validEl.className = 'value normal';
+    }
+  } else {
+    if (driver.valid_end === '长期') {
+      validEl.textContent = '长期';
+      validEl.className = 'value normal';
+    } else {
+      validEl.textContent = '暂无';
+    }
+  }
+
+  // 判断是否需要红色预警
+  const isUrgent = (reviewLeft !== null && reviewLeft < 30) || (validLeft !== null && validLeft < 30);
+  if (isUrgent) {
+    document.body.classList.add('warning');
+    document.getElementById('warningBanner').classList.add('show');
+  } else {
+    document.body.classList.remove('warning');
+  }
+}
+
+function hideAll() {
+  document.getElementById('resultCard').classList.remove('show');
+  document.getElementById('noResult').classList.remove('show');
+  document.getElementById('warningBanner').classList.remove('show');
+  document.body.classList.remove('warning');
+}
+</script>
+</body>
+</html>
